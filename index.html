@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harry Potter: Caccia al Boccino d'Oro</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #1a0033, #00001a);
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            overflow: hidden;
+            user-select: none;
+        }
+        h1 {
+            color: #ffd700;
+            margin-top: 20px;
+            text-shadow: 0 0 10px #ffd700;
+        }
+        #interfaccia {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+        #campo-gioco {
+            width: 100vw;
+            height: 75vh;
+            position: relative;
+            background: rgba(255, 255, 255, 0.05);
+            border-top: 2px solid #ffd700;
+            border-bottom: 2px solid #ffd700;
+            cursor: crosshair;
+        }
+        #boccino {
+            width: 40px;
+            height: 40px;
+            position: absolute;
+            background: #ffd700;
+            border-radius: 50%;
+            box-shadow: 0 0 20px #ffd700, 0 0 40px #fff;
+            display: none;
+            transition: transform 0.1s;
+        }
+        /* Ali del Boccino d'Oro */
+        #boccino::before, #boccino::after {
+            content: '';
+            position: absolute;
+            top: 10px;
+            width: 30px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            animation: battito 0.1s infinite alternate;
+        }
+        #boccino::before { left: -25px; transform-origin: right center; }
+        #boccino::after { right: -25px; transform-origin: left center; }
+        @keyframes battito {
+            0% { transform: rotate(-30deg); }
+            100% { transform: rotate(30deg); }
+        }
+        #schermata-inizio, #schermata-fine {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            padding: 30px;
+            border: 2px solid #ffd700;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            z-index: 10;
+        }
+        button {
+            background: #ffd700;
+            color: #000;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-top: 15px;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #fff;
+            box-shadow: 0 0 15px #ffd700;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Caccia al Boccino d'Oro</h1>
+    
+    <div id="interfaccia">
+        Punti: <span id="punti">0</span> | Tempo Rimasto: <span id="tempo">30</span>s
+    </div>
+
+    <div id="campo-gioco">
+        <div id="boccino"></div>
+
+        <!-- Schermata Iniziale -->
+        <div id="schermata-inizio">
+            <h2>Pronto per il Quidditch?</h2>
+            <p>Hai 30 secondi per acchiappare il Boccino d'Oro più volte possibile!</p>
+            <button onclick="iniziaGioco()">Gioca</button>
+        </div>
+
+        <!-- Schermata Finale -->
+        <div id="schermata-fine" style="display: none;">
+            <h2>Tempo Scaduto!</h2>
+            <p>Hai totalizzato <span id="punti-finali">0</span> punti.</p>
+            <div id="valutazione" style="font-weight: bold; color: #ffd700; margin: 15px 0;"></div>
+            <button onclick="iniziaGioco()">Riprova</button>
+        </div>
+    </div>
+
+    <script>
+        const boccino = document.getElementById('boccino');
+        const campo = document.getElementById('campo-gioco');
+        const puntiTesto = document.getElementById('punti');
+        const tempoTesto = document.getElementById('tempo');
+        const schermataInizio = document.getElementById('schermata-inizio');
+        const schermataFine = document.getElementById('schermata-fine');
+        const puntiFinaliTesto = document.getElementById('punti-finali');
+        const valutazioneTesto = document.getElementById('valutazione');
+
+        let punti = 0;
+        let tempoRimasto = 30;
+        let timerGioco;
+        let timerMovimento;
+        let giocoAttivo = false;
+        let velocita = 1000; // Tempo in millisecondi prima che si sposti da solo
+
+        function iniziaGioco() {
+            punti = 0;
+            tempoRimasto = 30;
+            giocoAttivo = true;
+            velocita = 1000;
+            
+            puntiTesto.innerText = punti;
+            tempoTesto.innerText = tempoRimasto;
+            
+            schermataInizio.style.display = 'none';
+            schermataFine.style.display = 'none';
+            boccino.style.display = 'block';
+            
+            spostaBoccino();
+            
+            // Avvia il conto alla rovescia
+            clearInterval(timerGioco);
+            timerGioco = setInterval(() => {
+                tempoRimasto--;
+                tempoTesto.innerText = tempoRimasto;
+                
+                if (tempoRimasto <= 0) {
+                    terminaGioco();
+                }
+            }, 1000);
+        }
+
+        function spostaBoccino() {
+            if (!giocoAttivo) return;
+
+            // Calcola posizioni casuali dentro il campo di gioco
+            const maxX = campo.clientWidth - boccino.clientWidth;
+            const maxY = campo.clientHeight - boccino.clientHeight;
+            
+            const casualeX = Math.floor(Math.random() * maxX);
+            const casualeY = Math.floor(Math.random() * maxY);
+            
+            boccino.style.left = casualeX + 'px';
+            boccino.style.top = casualeY + 'px';
+
+            // Il boccino si sposta da solo se non lo prendi in tempo
+            clearTimeout(timerMovimento);
+            timerMovimento = setTimeout(spostaBoccino, velocita);
+        }
+
+        // Quando il giocatore clicca sul boccino
+        boccino.addEventListener('mousedown', () => {
+            if (!giocoAttivo) return;
+            
+            punti++;
+            puntiTesto.innerText = punti;
+            
+            // Diventa più veloce man mano che fai punti
+            if (velocita > 400) {
+                velocita -= 50;
+            }
+            
+            spostaBoccino();
+        });
+
+        function terminaGioco() {
+            giocoAttivo = false;
+            clearInterval(timerGioco);
+            clearTimeout(timerMovimento);
+            
+            boccino.style.display = 'none';
+            puntiFinaliTesto.innerText = punti;
+            
+            // Assegna un giudizio in base al punteggio
+            if (punti >= 25) {
+                valutazioneTesto.innerText = "Giudizio: Grifondoro vince la Coppa delle Case! Sei un Cercatore nato!";
+            } else if (punti >= 15) {
+                valutazioneTesto.innerText = "Giudizio: Ottima prestazione! Madama Bumb sarebbe fiera di te.";
+            } else {
+                valutazioneTesto.innerText = "Giudizio: Hai bisogno di fare pratica sulla tua Scopa da corsa.";
+            }
+            
+            schermataFine.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
